@@ -532,6 +532,7 @@ func (c *Client) buildHostConfig(p *writ.DevcontainerParser) *container.HostConf
 		CapAdd:       p.Config.CapAdd,
 		PortBindings: make(network.PortMap),
 		Privileged:   *p.Config.Privileged,
+		SecurityOpt:  p.Config.SecurityOpt,
 	}
 
 	return &hostCfg
