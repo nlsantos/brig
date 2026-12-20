@@ -209,6 +209,31 @@ func (c *Client) buildServiceContainerConfig(p *writ.DevcontainerParser, service
 	}
 
 	if serviceCfg.HealthCheck != nil && !serviceCfg.HealthCheck.Disable {
+		if serviceCfg.HealthCheck.Interval == nil {
+			val := composetypes.Duration(30000000000)
+			serviceCfg.HealthCheck.Interval = &val
+		}
+
+		if serviceCfg.HealthCheck.StartInterval == nil {
+			val := composetypes.Duration(5000000000)
+			serviceCfg.HealthCheck.StartInterval = &val
+		}
+
+		if serviceCfg.HealthCheck.StartPeriod == nil {
+			val := composetypes.Duration(0)
+			serviceCfg.HealthCheck.StartPeriod = &val
+		}
+
+		if serviceCfg.HealthCheck.Retries == nil {
+			val := uint64(3)
+			serviceCfg.HealthCheck.Retries = &val
+		}
+
+		if serviceCfg.HealthCheck.Timeout == nil {
+			val := composetypes.Duration(0)
+			serviceCfg.HealthCheck.Timeout = &val
+		}
+
 		containerCfg.Healthcheck = &dockerspecs.HealthcheckConfig{
 			Test:          serviceCfg.HealthCheck.Test,
 			Interval:      time.Duration(*serviceCfg.HealthCheck.Interval),
