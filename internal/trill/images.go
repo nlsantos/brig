@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -59,7 +60,7 @@ func (c *Client) BuildContainerImage(contextPath string, dockerfilePath string, 
 	// without having an intermediary tarball, I like having it around
 	// so it's easier to debug issues pertaining to the context
 	// tarball.
-	contextArchivePath, err := buildContextArchive(contextPath, []string{dockerfilePath})
+	contextArchivePath, err := buildContextArchive(contextPath)
 	if err != nil {
 		return err
 	}
@@ -272,17 +273,36 @@ func buildContextExcludesList(ctxDir string) []string {
 // While it's possible to build an OCI image without an intermediary
 // file, having it makes it easier to debug issues related to the
 // context tarball.
-func buildContextArchive(ctxDir string, includeFiles []string) (string, error) {
+func buildContextArchive(ctxDir string) (string, error) {
 	tempFile, err := os.CreateTemp("", fmt.Sprintf(".ctx-%s-*.tar.gz", filepath.Base(ctxDir)))
 	slog.Debug(fmt.Sprintf("building a context archive for the container as %s", tempFile.Name()))
 	if err != nil {
-		panic(err)
+		return "", err
 	}
 	defer func() {
 		if err := tempFile.Close(); err != nil {
 			slog.Error("could not close tempfile", "error", err)
 		}
 	}()
+
+	var ctxFilePaths []string
+	err = filepath.WalkDir(ctxDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if !d.IsDir() {
+			relPath, err := filepath.Rel(ctxDir, path)
+			if err != nil {
+				return err
+			}
+			ctxFilePaths = append(ctxFilePaths, relPath)
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
 
 	tarOpts := &archive.TarOptions{
 		// Assign ownership of files to root so we don't run into
@@ -296,7 +316,7 @@ func buildContextArchive(ctxDir string, includeFiles []string) (string, error) {
 		},
 		Compression:      archive.Gzip,
 		ExcludePatterns:  buildContextExcludesList(ctxDir),
-		IncludeFiles:     includeFiles,
+		IncludeFiles:     ctxFilePaths,
 		IncludeSourceDir: false,
 		NoLchown:         true,
 	}
