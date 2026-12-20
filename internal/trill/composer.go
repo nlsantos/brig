@@ -25,7 +25,6 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
-	"strconv"
 	"sync"
 	"time"
 
@@ -292,12 +291,7 @@ func (c *Client) buildServiceHostConfig(serviceCfg *composetypes.ServiceConfig) 
 	}
 
 	for _, portCfg := range serviceCfg.Ports {
-		portNumInt, err := strconv.ParseInt(portCfg.Published, 10, 16)
-		portNum := uint16(portNumInt)
-		if err != nil {
-			slog.Error("published port cannot be converted to an int", "service", serviceCfg.Name, "port", portCfg.Published)
-			continue
-		}
+		portNum := uint16(portCfg.Target)
 		if portNum < 1023 {
 			portNum = c.PrivilegedPortElevator(portNum)
 		}
