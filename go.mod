@@ -22,7 +22,7 @@ require (
 	github.com/moby/moby/client v0.2.1
 	github.com/moby/patternmatcher v0.6.1
 	github.com/opencontainers/image-spec v1.1.1
-	github.com/pborman/options v1.4.2
+	github.com/pborman/options v1.6.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/stretchr/testify v1.12.1
 	github.com/tailscale/hujson v0.0.0-20261214173757-8cf2fc3ee7af
@@ -71,7 +71,7 @@ require (
 	github.com/morikuni/aec v1.1.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/selinux v1.13.1 // indirect
-	github.com/pborman/getopt/v2 v2.0.0-20200816005738-fd0d075bf4de // indirect
+	github.com/pborman/getopt/v2 v2.2.0 // indirect
 	github.com/pjbgf/sha1cd v0.8.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/sergi/go-diff v1.4.5 // indirect
