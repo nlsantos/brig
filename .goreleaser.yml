@@ -62,13 +62,11 @@ homebrew_casks:
       name: nlsantos
       email: nlsantos@users.noreply.github.com
     directory: Casks
-    url:
-      verified: "github.com/nlsantos/brig"
     hooks:
       post:
-        install: |
+        install_steps: |
           if OS.mac?
-            system_command "/usr/bin/xatttr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/brig"]
+            run "/usr/bin/xatttr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/brig"]
           end
 
 checksum:
