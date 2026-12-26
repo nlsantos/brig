@@ -13,7 +13,7 @@ require (
 	github.com/docker/go-connections v0.8.2
 	github.com/fatih/color v1.19.0
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
-	github.com/gocarina/gocsv v0.0.0-20261219210347-8a613ccddcce
+	github.com/gocarina/gocsv v0.0.0-20261226115543-3807d7536ded
 	github.com/golang-cz/devslog v0.0.17
 	github.com/heimdalr/dag v1.5.1
 	github.com/matoous/go-nanoid/v2 v2.1.0
