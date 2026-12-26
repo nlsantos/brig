@@ -11,7 +11,7 @@ require (
 	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/docker/docker v28.5.2+incompatible
-	github.com/docker/go-connections v0.6.0
+	github.com/docker/go-connections v0.8.2
 	github.com/fatih/color v1.19.0
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/gocarina/gocsv v0.0.0-20261219210347-8a613ccddcce
