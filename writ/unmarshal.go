@@ -19,9 +19,11 @@ package writ
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 
+	composeformat "github.com/compose-spec/compose-go/v2/format"
 	dockeropts "github.com/docker/cli/opts"
-	dockermounts "github.com/docker/docker/volume/mounts"
+	"github.com/moby/moby/api/types/mount"
 )
 
 // UnmarshalJSON for the AppPort type
@@ -262,15 +264,38 @@ func (m *MobyMount) UnmarshalJSON(data []byte) error {
 	}
 
 	// Try parsing as the short version
-	dockerParser := dockermounts.NewParser()
-	mountPt, err := dockerParser.ParseMountRaw(mountString, "")
-	if err == nil {
-		specJSON, err := json.Marshal(mountPt.Spec)
-		if err != nil {
-			return err
-		}
-		return json.Unmarshal(specJSON, m)
+	shortMount, err := composeformat.ParseVolume(mountString)
+	if err != nil {
+		return err
 	}
 
-	return fmt.Errorf("unable to parse '%s' as a mount string", mountString)
+	m = &MobyMount{
+		Consistency: mount.Consistency(shortMount.Consistency),
+		ReadOnly:    shortMount.ReadOnly,
+		Source:      shortMount.Source,
+		Target:      shortMount.Target,
+		Type:        mount.Type(shortMount.Type),
+	}
+
+	if shortMount.Bind != nil {
+		m.BindOptions = &mount.BindOptions{
+			CreateMountpoint: bool(shortMount.Bind.CreateHostPath),
+			Propagation:      mount.Propagation(shortMount.Bind.Propagation),
+		}
+	}
+
+	if shortMount.Tmpfs != nil {
+		m.TmpfsOptions = &mount.TmpfsOptions{
+			SizeBytes: int64(shortMount.Tmpfs.Size),
+			Mode:      os.FileMode(shortMount.Tmpfs.Mode),
+		}
+	}
+
+	if shortMount.Volume != nil {
+		m.VolumeOptions = &mount.VolumeOptions{
+			NoCopy: shortMount.Volume.NoCopy,
+		}
+	}
+
+	return nil
 }
