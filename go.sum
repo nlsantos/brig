@@ -47,6 +47,7 @@ github.com/codeclysm/extract/v4 v4.0.2 h1:G/MHsn2tI2J03ldmrZVuR7vOMk35FO3cHwMGsY
 github.com/codeclysm/extract/v4 v4.0.2/go.mod h1:ET6chdpFdn5VyvBmUzjXcaMx2WRq9XwRWz+AvmEXCgU=
 github.com/compose-spec/compose-go v1.20.2 h1:u/yfZHn4EaHGdidrZycWpxXgFffjYULlTbRfJ51ykjQ=
 github.com/compose-spec/compose-go v1.20.2/go.mod h1:+MdqXV4RA7wdFsahh/Kb8U0pAJqkg7mr4PM9tFKU8RM=
+github.com/compose-spec/compose-go/v2 v2.18.0/go.mod h1:JLI2dZq3P3BP3ywEEZwXMqL5/A646+bE8C49yOWu9L0=
 github.com/containerd/errdefs v1.0.0 h1:tg5yIfIlQIrxYtu9ajqY42W3lpS19XqdxRQeEwYG8PI=
 github.com/containerd/errdefs v1.0.0/go.mod h1:+YBYIdtsnF4Iw6nWZhJcqGSg/dwvV7tyJ/kCkyJ2k+M=
 github.com/containerd/errdefs/pkg v0.3.0 h1:9IKJ06FvyNlexW690DXuQNx2KA2cUJXx151Xdx3ZPPE=
