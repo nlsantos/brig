@@ -5,12 +5,7 @@
     "./alpha": {},
     "./beta": {},
     "./delta": {},
-    "./gamma": {},
+    "./gamma": {}
   },
-  "overrideFeatureInstallOrder": [
-    "./beta",
-    "./gamma",
-    "./alpha",
-    "./delta"
-  ]
+  "overrideFeatureInstallOrder": ["./beta", "./gamma", "./alpha", "./delta"]
 }

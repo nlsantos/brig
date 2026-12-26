@@ -6,6 +6,6 @@
     "features/with-options": {
       "string-opt": "hello",
       "bool-opt": true
-    },
-  },
+    }
+  }
 }
