@@ -3,7 +3,7 @@ module github.com/nlsantos/brig
 go 1.26.11
 
 require (
-	dario.cat/mergo v1.0.2
+	dario.cat/mergo v1.1.0
 	github.com/MakeNowJust/heredoc/v2 v2.0.1
 	github.com/codeclysm/extract/v4 v4.0.2
 	github.com/compose-spec/compose-go v1.20.2
