@@ -25,7 +25,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/MakeNowJust/heredoc"
+	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/go-git/go-git/v6"
 	"github.com/golang-cz/devslog"
 	"github.com/nlsantos/brig/internal/trill"
