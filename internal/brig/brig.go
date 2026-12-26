@@ -202,7 +202,12 @@ func NewCommand(appName string, appVersion string) ExitCode {
 		return cmd.lifecycleHandler(egCtx, eg, parser)
 	})
 	eg.Go(func() (err error) {
-		imageName := createImageTagBase(parser)
+		imageName, err := createImageTagBase(parser)
+		if err != nil {
+			slog.Error("encountered an error while trying to generate a name for the OCI image", "error", err)
+			return err
+		}
+
 		var imageTag string
 		switch {
 		case parser.Config.DockerFile != nil && len(*parser.Config.DockerFile) > 0:
@@ -274,7 +279,7 @@ func NewCommand(appName string, appVersion string) ExitCode {
 // If the context directory is a git repository, this function will
 // build a name using various git-related information; otherwise, it
 // defaults to the basename of the contect directory.
-func createImageTagBase(p *writ.DevcontainerParser) string {
+func createImageTagBase(p *writ.DevcontainerParser) (string, error) {
 	// Use the basename of the devcontainer.json's context as default
 	// value
 	ctxDir := *p.Config.Context
@@ -288,43 +293,42 @@ func createImageTagBase(p *writ.DevcontainerParser) string {
 	repo, err := git.PlainOpenWithOptions(ctxDir, &openOpts)
 	if err != nil {
 		slog.Debug("does not seem to be in a git repo; using default")
-		return retval
-	}
-
-	cfg, err := repo.Config()
-	if err != nil {
-		slog.Error(fmt.Sprintf("could not open git repo configuration: %v", err))
-		return retval
-	}
-
-	// Try to get the URL of the origin remote
-	remote, ok := cfg.Remotes["origin"]
-	if !ok {
-		slog.Error("remote named 'origin' not found")
-		return retval
-	}
-
-	repoURL := remote.URLs[0]
-	repoName := strings.TrimSuffix(filepath.Base(repoURL), ".git")
-
-	headRef, err := repo.Head()
-	if err != nil {
-		slog.Error(fmt.Sprintf("unable to determine abbreviated reference name: %v", err))
-		return repoName
-	}
-
-	refName := headRef.Name()
-	if refName == "HEAD" {
-		retval = fmt.Sprintf("%s--%s", repoName, headRef.Hash().String())
 	} else {
-		retval = fmt.Sprintf("%s--%s", repoName, refName.Short())
+		cfg, err := repo.Config()
+		if err != nil {
+			slog.Error(fmt.Sprintf("could not open git repo configuration: %v", err))
+			return "", err
+		}
+
+		// Try to get the URL of the origin remote
+		remote, ok := cfg.Remotes["origin"]
+		if !ok {
+			return "", fmt.Errorf("remote named 'origin' not found")
+		}
+
+		repoURL := remote.URLs[0]
+		repoName := strings.TrimSuffix(filepath.Base(repoURL), ".git")
+		headRef, err := repo.Head()
+		if err != nil {
+			slog.Error(fmt.Sprintf("unable to determine abbreviated reference name: %v", err))
+			slog.Error("falling back to default value for image tag base")
+		} else {
+			refName := headRef.Name()
+			if refName == "HEAD" {
+				retval = fmt.Sprintf("%s--%s", repoName, headRef.Hash().String())
+			} else {
+				retval = fmt.Sprintf("%s--%s", repoName, refName.Short())
+			}
+		}
 	}
 	invalidContainerNamePattern := regexp.MustCompile("[^a-zA-Z0-9_.-]")
 	// Replace non-valid characters for container names with an
 	// underscore
 	retval = invalidContainerNamePattern.ReplaceAllString(retval, "_")
+	// Tag names need to be lowercase
+	retval = strings.ToLower(retval)
 
-	return retval
+	return retval, nil
 }
 
 // findDevcontainerJSON attempts to find a suitable devcontainer.json
