@@ -26,7 +26,7 @@ require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
 	github.com/stretchr/testify v1.12.1
 	github.com/tailscale/hujson v0.0.0-20261214173757-8cf2fc3ee7af
-	golang.org/x/sync v0.22.0
+	golang.org/x/sync v0.25.0
 	golang.org/x/term v0.45.0
 	mvdan.cc/sh/v3 v3.12.0
 	oras.land/oras-go/v2 v2.6.2
