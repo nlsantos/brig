@@ -22,7 +22,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -273,7 +272,20 @@ func buildContextExcludesList(ctxDir string) []string {
 // While it's possible to build an OCI image without an intermediary
 // file, having it makes it easier to debug issues related to the
 // context tarball.
-func buildContextArchive(ctxDir string) (string, error) {
+func buildContextArchive(rawCtxDir string) (string, error) {
+	// Check if ctxDir is a symlink; if it is, resolve first
+	ctxDir, err := filepath.EvalSymlinks(rawCtxDir)
+	if err != nil {
+		slog.Error("unable to resolve context directory", "error", err)
+		return "", err
+	}
+
+	ctxDir, err = filepath.Abs(ctxDir)
+	if err != nil {
+		slog.Error("unable to resolve context directory to absolute path", "error", err)
+		return "", err
+	}
+
 	tempFile, err := os.CreateTemp("", fmt.Sprintf(".ctx-%s-*.tar.gz", filepath.Base(ctxDir)))
 	slog.Debug(fmt.Sprintf("building a context archive for the container as %s", tempFile.Name()))
 	if err != nil {
@@ -284,25 +296,6 @@ func buildContextArchive(ctxDir string) (string, error) {
 			slog.Error("could not close tempfile", "error", err)
 		}
 	}()
-
-	var ctxFilePaths []string
-	err = filepath.WalkDir(ctxDir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-
-		if !d.IsDir() {
-			relPath, err := filepath.Rel(ctxDir, path)
-			if err != nil {
-				return err
-			}
-			ctxFilePaths = append(ctxFilePaths, relPath)
-		}
-		return nil
-	})
-	if err != nil {
-		return "", err
-	}
 
 	tarOpts := &archive.TarOptions{
 		// Assign ownership of files to root so we don't run into
@@ -316,7 +309,6 @@ func buildContextArchive(ctxDir string) (string, error) {
 		},
 		Compression:      archive.Gzip,
 		ExcludePatterns:  buildContextExcludesList(ctxDir),
-		IncludeFiles:     ctxFilePaths,
 		IncludeSourceDir: false,
 		NoLchown:         true,
 	}
