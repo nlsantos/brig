@@ -30,6 +30,7 @@ import (
 	"github.com/docker/docker/pkg/jsonmessage"
 	imagespec "github.com/moby/docker-image-spec/specs-go/v1"
 	"github.com/moby/go-archive"
+	"github.com/moby/go-archive/compression"
 	mobyclient "github.com/moby/moby/client"
 	"github.com/moby/patternmatcher/ignorefile"
 	"github.com/nlsantos/brig/writ"
@@ -307,7 +308,7 @@ func buildContextArchive(rawCtxDir string) (string, error) {
 			UID: 0,
 			GID: 0,
 		},
-		Compression:      archive.Gzip,
+		Compression:      compression.Gzip,
 		ExcludePatterns:  buildContextExcludesList(ctxDir),
 		IncludeSourceDir: false,
 		NoLchown:         true,

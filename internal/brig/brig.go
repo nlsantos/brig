@@ -287,8 +287,7 @@ func createImageTagBase(p *writ.DevcontainerParser) (string, error) {
 
 	// Attempt to open the repository in the current directory
 	openOpts := git.PlainOpenOptions{
-		DetectDotGit:          true,
-		EnableDotGitCommonDir: true,
+		DetectDotGit: true,
 	}
 	repo, err := git.PlainOpenWithOptions(ctxDir, &openOpts)
 	if err != nil {
