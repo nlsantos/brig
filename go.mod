@@ -11,7 +11,7 @@ require (
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/docker/docker v28.0.0+incompatible
 	github.com/docker/go-connections v0.6.0
-	github.com/fatih/color v1.18.0
+	github.com/fatih/color v1.19.0
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/gocarina/gocsv v0.0.0-20261219210347-8a613ccddcce
 	github.com/golang-cz/devslog v0.0.17
@@ -61,7 +61,7 @@ require (
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
 	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
-	github.com/mattn/go-colorable v0.1.13 // indirect
+	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
 	github.com/mattn/go-shellwords v1.0.12 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
