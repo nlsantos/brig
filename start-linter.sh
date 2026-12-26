@@ -20,4 +20,4 @@ fi
 	--user root:root \
 	-v "$(pwd)":/tmp/lint:Z \
 	-v "$(git rev-parse --git-common-dir)":"$(git rev-parse --git-common-dir)":ro \
-	ghcr.io/oxsecurity/megalinter:v9
+	ghcr.io/oxsecurity/megalinter:v9.5.0
