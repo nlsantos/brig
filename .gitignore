@@ -2,3 +2,4 @@ dist/
 megalinter-reports/
 
 .histfile
+brig
