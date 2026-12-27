@@ -302,10 +302,11 @@ func (c *Client) buildServiceHostConfig(serviceCfg *composetypes.ServiceConfig) 
 	}
 
 	for _, volume := range serviceCfg.Volumes {
-		if volume.Type == "volume" && len(volume.Source) == 0 {
+		if volume.Type == "volume" {
 			hostCfg.Mounts = append(hostCfg.Mounts, mount.Mount{
-				Type:   mount.TypeVolume,
+				Source: volume.Source,
 				Target: volume.Target,
+				Type:   mount.TypeVolume,
 			})
 		} else {
 			hostCfg.Binds = append(hostCfg.Binds, volume.String())
