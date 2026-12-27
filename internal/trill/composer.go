@@ -460,6 +460,9 @@ func (c *Client) createComposerService(p *writ.DevcontainerParser, serviceCfg *c
 			*p.Config.ContainerUser = containerCfg.User
 		}
 
+		hostCfg.Binds = append(hostCfg.Binds, fmt.Sprintf("%s:%s", *p.Config.Context, *p.Config.WorkspaceFolder))
+		hostCfg.SecurityOpt = append(hostCfg.SecurityOpt, p.Config.SecurityOpt...)
+
 		if p.Config.WorkspaceFolder != nil {
 			containerCfg.WorkingDir = *p.Config.WorkspaceFolder
 		}
