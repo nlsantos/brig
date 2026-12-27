@@ -174,11 +174,11 @@ func (c *Client) buildServiceBuildOpts(buildCfg *composetypes.BuildConfig, suppr
 		Target:         buildCfg.Target,
 	}
 
-	for name, uliimit := range buildCfg.Ulimits {
+	for name, ulimit := range buildCfg.Ulimits {
 		buildOpts.Ulimits = append(buildOpts.Ulimits, &container.Ulimit{
 			Name: name,
-			Hard: int64(uliimit.Hard),
-			Soft: int64(uliimit.Soft),
+			Hard: int64(ulimit.Hard),
+			Soft: int64(ulimit.Soft),
 		})
 	}
 
