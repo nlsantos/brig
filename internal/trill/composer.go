@@ -96,11 +96,6 @@ func (c *Client) DeployComposerProject(p *writ.DevcontainerParser, projName stri
 		return err
 	}
 
-	if err := c.createComposerVolumes(c.composerProject.Volumes); err != nil {
-		slog.Error("encountered an error while attempting to create service volume(s)", "error", err)
-		return err
-	}
-
 	spinUpDAG, err := c.servicesDAG.Copy()
 	if err != nil {
 		slog.Error("could not duplicate services DAG", "error", err)
@@ -477,16 +472,6 @@ func (c *Client) createComposerServices(p *writ.DevcontainerParser, servicesDAG 
 		roots = servicesDAG.GetRoots()
 	}
 
-	return nil
-}
-
-func (c *Client) createComposerVolumes(volumes composetypes.Volumes) error {
-	if len(volumes) > 0 {
-		slog.Warn("COMPOSER VOLUMES IS UNIMPLEMENTED")
-	}
-	for _, volumeCfg := range volumes {
-		slog.Debug(fmt.Sprintf("%#v", volumeCfg))
-	}
 	return nil
 }
 
