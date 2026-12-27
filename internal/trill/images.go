@@ -22,16 +22,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/charlievieth/fastwalk"
 	"github.com/docker/docker/pkg/jsonmessage"
 	imagespec "github.com/moby/docker-image-spec/specs-go/v1"
 	"github.com/moby/go-archive"
 	"github.com/moby/go-archive/compression"
 	mobyclient "github.com/moby/moby/client"
+	"github.com/moby/patternmatcher"
 	"github.com/moby/patternmatcher/ignorefile"
 	"github.com/nlsantos/brig/writ"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
@@ -60,7 +63,7 @@ func (c *Client) BuildContainerImage(contextPath string, dockerfilePath string, 
 	// without having an intermediary tarball, I like having it around
 	// so it's easier to debug issues pertaining to the context
 	// tarball.
-	contextArchivePath, err := buildContextArchive(contextPath)
+	contextArchivePath, err := buildContextArchive(contextPath, dockerfilePath)
 	if err != nil {
 		return err
 	}
@@ -273,7 +276,7 @@ func buildContextExcludesList(ctxDir string) []string {
 // While it's possible to build an OCI image without an intermediary
 // file, having it makes it easier to debug issues related to the
 // context tarball.
-func buildContextArchive(rawCtxDir string) (string, error) {
+func buildContextArchive(rawCtxDir string, dockerfilePath string) (string, error) {
 	// Check if ctxDir is a symlink; if it is, resolve first
 	ctxDir, err := filepath.EvalSymlinks(rawCtxDir)
 	if err != nil {
@@ -298,6 +301,52 @@ func buildContextArchive(rawCtxDir string) (string, error) {
 		}
 	}()
 
+	excludesList := buildContextExcludesList(ctxDir)
+	ignoreMatcher, err := patternmatcher.New(excludesList)
+	if err != nil {
+		return "", err
+	}
+
+	ctxFilePaths := []string{dockerfilePath}
+	fastwalkConf := fastwalk.Config{
+		Follow:  true,
+		ToSlash: true,
+	}
+	err = fastwalk.Walk(&fastwalkConf, ctxDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			slog.Error("error while walking for context tarball", "path", path, "error", err)
+			return err
+		}
+
+		if match, err := ignoreMatcher.MatchesOrParentMatches(path); err != nil {
+			if match {
+				slog.Error("path ignored for context tarball", "path", path)
+				return nil
+			}
+			slog.Error("error while trying to match against ignore list", "path", path, "error", err)
+			return err
+		}
+
+		hardpath, err := filepath.EvalSymlinks(path)
+		if err != nil {
+			slog.Error("error while trying to resolve hardpath", "path", path, "error", err)
+			return err
+		}
+
+		if !d.IsDir() {
+			relPath, err := filepath.Rel(ctxDir, hardpath)
+			if err != nil {
+				return err
+			}
+			ctxFilePaths = append(ctxFilePaths, relPath)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+
 	tarOpts := &archive.TarOptions{
 		// Assign ownership of files to root so we don't run into
 		// namespace mapping issues when using Podman.
@@ -309,7 +358,8 @@ func buildContextArchive(rawCtxDir string) (string, error) {
 			GID: 0,
 		},
 		Compression:      compression.Gzip,
-		ExcludePatterns:  buildContextExcludesList(ctxDir),
+		ExcludePatterns:  excludesList,
+		IncludeFiles:     ctxFilePaths,
 		IncludeSourceDir: false,
 		NoLchown:         true,
 	}
