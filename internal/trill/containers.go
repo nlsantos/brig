@@ -117,9 +117,9 @@ func (c *Client) ExecInContainer(ctx context.Context, containerID string, remote
 // ExecInTempContainer spins up a container based on containerCfg and
 // hostCfg then runs the specified command in it, returning the stdout
 // and stderr (if applicable).
-func (c *Client) ExecInTempContainer(ctx context.Context, containerCfg *container.Config, hostCfg *container.HostConfig, env *writ.EnvVarMap, args ...string) (cmdStdout bytes.Buffer, cmdStderr bytes.Buffer, err error) {
+func (c *Client) ExecInTempContainer(ctx context.Context, containerCfg *container.Config, hostCfg *container.HostConfig, networkCfg *network.NetworkingConfig, env *writ.EnvVarMap, args ...string) (cmdStdout bytes.Buffer, cmdStderr bytes.Buffer, err error) {
 	singleExecArg := [][]string{args}
-	cmdSO, cmdSE, err := c.MultiExecInTempContainer(ctx, containerCfg, hostCfg, env, singleExecArg)
+	cmdSO, cmdSE, err := c.MultiExecInTempContainer(ctx, containerCfg, hostCfg, networkCfg, env, singleExecArg)
 	if err == nil {
 		if len(cmdSO) > 0 {
 			cmdStdout = cmdSO[0]
@@ -135,13 +135,13 @@ func (c *Client) ExecInTempContainer(ctx context.Context, containerCfg *containe
 // and hostCfg then runs the list of commands specified in args in the
 // spun up container, returning their stdout and stderr in the same
 // order (if applicable).
-func (c *Client) MultiExecInTempContainer(ctx context.Context, containerCfg *container.Config, hostCfg *container.HostConfig, env *writ.EnvVarMap, args [][]string) (cmdStdout []bytes.Buffer, cmdStderr []bytes.Buffer, err error) {
+func (c *Client) MultiExecInTempContainer(ctx context.Context, containerCfg *container.Config, hostCfg *container.HostConfig, networkCfg *network.NetworkingConfig, env *writ.EnvVarMap, args [][]string) (cmdStdout []bytes.Buffer, cmdStderr []bytes.Buffer, err error) {
 	tempContainerName, err := gonanoid.New(16)
 	if err != nil {
 		slog.Error("encountered an error while trying to generate a name for a temporary container", "error", err)
 		return cmdStdout, cmdStderr, err
 	}
-	tempContainerID, err := c.StartContainer(nil, containerCfg, hostCfg, fmt.Sprintf("tmp--%s", tempContainerName), false)
+	tempContainerID, err := c.StartContainer(nil, containerCfg, hostCfg, networkCfg, fmt.Sprintf("tmp--%s", tempContainerName), false)
 	if err != nil {
 		slog.Error("encountered an error while spinning up a temporary container", "error", err)
 		return cmdStdout, cmdStderr, err
@@ -174,13 +174,14 @@ func (c *Client) StartDevcontainerContainer(p *writ.DevcontainerParser, imageTag
 	slog.Debug("attempting to start and attach to devcontainer", "tag", imageTag, "name", containerName)
 	containerCfg := c.buildContainerConfig(p, imageTag)
 	hostCfg := c.buildHostConfig(p)
+	networkCfg := &network.NetworkingConfig{}
 
 	// TODO: Respect userEnvProbe
 	if p.EnvProbeNeeded {
 		if len(p.Config.ContainerEnv) > 0 {
 			dupContainerCfg := *containerCfg
 			dupContainerCfg.Env = []string{}
-			cmdStdout, _, err := c.ExecInTempContainer(context.Background(), &dupContainerCfg, hostCfg, nil, "export")
+			cmdStdout, _, err := c.ExecInTempContainer(context.Background(), &dupContainerCfg, hostCfg, networkCfg, nil, "export")
 			if err != nil {
 				return err
 			}
@@ -205,7 +206,7 @@ func (c *Client) StartDevcontainerContainer(p *writ.DevcontainerParser, imageTag
 			} else {
 				dupContainerCfg := *containerCfg
 				dupContainerCfg.User = *p.Config.RemoteUser
-				cmdStdout, _, err := c.ExecInTempContainer(context.Background(), containerCfg, hostCfg, nil, "export")
+				cmdStdout, _, err := c.ExecInTempContainer(context.Background(), containerCfg, hostCfg, networkCfg, nil, "export")
 				if err != nil {
 					return err
 				}
@@ -234,14 +235,14 @@ func (c *Client) StartDevcontainerContainer(p *writ.DevcontainerParser, imageTag
 		return err
 	}
 
-	containerID, err := c.StartContainer(p, containerCfg, hostCfg, containerName, true)
+	containerID, err := c.StartContainer(p, containerCfg, hostCfg, networkCfg, containerName, true)
 	p.DevcontainerID = &containerID
 	return err
 }
 
 // StartContainer creates a container based on the passed in arguments
 // then starts it.
-func (c *Client) StartContainer(p *writ.DevcontainerParser, containerCfg *container.Config, hostCfg *container.HostConfig, containerName string, isDevcontainer bool) (containerID string, err error) {
+func (c *Client) StartContainer(p *writ.DevcontainerParser, containerCfg *container.Config, hostCfg *container.HostConfig, networkCfg *network.NetworkingConfig, containerName string, isDevcontainer bool) (containerID string, err error) {
 	if isDevcontainer {
 		if err = c.bindForwardPorts(p, containerCfg, hostCfg); err != nil {
 			slog.Error("encountered an error binding forwardPorts items", "error", err)
@@ -290,7 +291,7 @@ func (c *Client) StartContainer(p *writ.DevcontainerParser, containerCfg *contai
 				dupContainerCfg := *containerCfg
 				dupContainerCfg.User = "root"
 				slog.Debug("non-root, non-numeric user ID specified", "id", *p.Config.ContainerUser)
-				cmdStdout, _, err := c.ExecInTempContainer(context.Background(), &dupContainerCfg, hostCfg, nil, fmt.Sprintf("id -u %s", *p.Config.ContainerUser))
+				cmdStdout, _, err := c.ExecInTempContainer(context.Background(), &dupContainerCfg, hostCfg, networkCfg, nil, fmt.Sprintf("id -u %s", *p.Config.ContainerUser))
 				if err != nil {
 					slog.Error("encountered an error while trying to spin up a temporary container to resolve the user's ID", "error", err)
 					return "", err
@@ -316,10 +317,11 @@ func (c *Client) StartContainer(p *writ.DevcontainerParser, containerCfg *contai
 
 	ctx := context.Background()
 	createResp, err := c.mobyClient.ContainerCreate(ctx, mobyclient.ContainerCreateOptions{
-		Config:     containerCfg,
-		HostConfig: hostCfg,
-		Name:       containerName,
-		Platform:   (*ocispec.Platform)(&c.Platform),
+		Config:           containerCfg,
+		HostConfig:       hostCfg,
+		NetworkingConfig: networkCfg,
+		Name:             containerName,
+		Platform:         (*ocispec.Platform)(&c.Platform),
 	})
 	if err != nil {
 		slog.Error("encountered an error creating a container", "error", err)

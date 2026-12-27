@@ -316,15 +316,30 @@ func (c *Client) buildServiceHostConfig(serviceCfg *composetypes.ServiceConfig) 
 	return &hostCfg
 }
 
+func (c *Client) buildServiceNetworkingConfig(serviceName string, serviceNetworks map[string]*composetypes.ServiceNetworkConfig) (*network.NetworkingConfig, error) {
+	networkCfg := network.NetworkingConfig{
+		EndpointsConfig: make(map[string]*network.EndpointSettings),
+	}
+	for netName, netCfg := range serviceNetworks {
+		endpoint := network.EndpointSettings{}
+		if netCfg != nil {
+			endpoint.Aliases = append(netCfg.Aliases, serviceName)
+			endpoint.GlobalIPv6Address = netip.MustParseAddr(netCfg.Ipv6Address)
+			endpoint.GwPriority = netCfg.Priority
+			endpoint.IPAddress = netip.MustParseAddr(netCfg.Ipv4Address)
+			endpoint.Links = netCfg.LinkLocalIPs
+			endpoint.MacAddress = network.HardwareAddr(netCfg.MacAddress)
+		} else {
+			endpoint.Aliases = []string{serviceName}
+		}
+		networkCfg.EndpointsConfig[fmt.Sprintf("%s_%s", c.composerProject.Name, netName)] = &endpoint
+	}
+	return &networkCfg, nil
+}
+
 // convertNetworkConfig converts a NetworkConfig to a
 // NetworkCreateOptions so it can be used with the REST API.
 func (c *Client) convertNetworkConfig(networkCfg composetypes.NetworkConfig) (*mobyclient.NetworkCreateOptions, error) {
-	// TODO: Implement conversion
-	if len(networkCfg.Ipam.Driver) > 0 || networkCfg.Ipam.Config != nil {
-		slog.Error("network config conversion for IPAM config is not yet implemented", "ipamcfg", networkCfg.Ipam)
-		return nil, fmt.Errorf("network config relies on unimplemented functionality")
-	}
-
 	defTrue := true
 	nco := mobyclient.NetworkCreateOptions{
 		Driver:     networkCfg.Driver,
@@ -336,6 +351,40 @@ func (c *Client) convertNetworkConfig(networkCfg composetypes.NetworkConfig) (*m
 		Ingress:    false,
 		ConfigOnly: false,
 	}
+
+	if networkCfg.Ipam.Config != nil {
+		nco.IPAM = &network.IPAM{
+			Driver:  networkCfg.Ipam.Driver,
+			Options: networkCfg.DriverOpts,
+		}
+
+		for _, ipamPool := range networkCfg.Ipam.Config {
+			ipamConfig := network.IPAMConfig{
+				Subnet:  netip.Prefix{},
+				IPRange: netip.Prefix{},
+				Gateway: netip.Addr{},
+			}
+
+			if len(ipamPool.Subnet) > 0 {
+				ipamConfig.Subnet = netip.MustParsePrefix(ipamPool.Subnet)
+			}
+
+			if len(ipamPool.IPRange) > 0 {
+				ipamConfig.IPRange = netip.MustParsePrefix(ipamPool.IPRange)
+			}
+
+			if len(ipamPool.Gateway) > 0 {
+				ipamConfig.Gateway = netip.MustParseAddr(ipamPool.Gateway)
+			}
+
+			for key, addr := range ipamPool.AuxiliaryAddresses {
+				ipamConfig.AuxAddress[key] = netip.MustParseAddr(addr)
+			}
+
+			nco.IPAM.Config = append(nco.IPAM.Config, ipamConfig)
+		}
+	}
+
 	return &nco, nil
 }
 
@@ -425,8 +474,11 @@ func (c *Client) createComposerService(p *writ.DevcontainerParser, serviceCfg *c
 		}
 	}
 
-	slog.Debug("starting Composer service container", "name", containerName)
-	_, err := c.StartContainer(p, containerCfg, hostCfg, containerName, isDevcontainer)
+	networkCfg, err := c.buildServiceNetworkingConfig(serviceCfg.Name, serviceCfg.Networks)
+	if err == nil {
+		slog.Debug("starting Composer service container", "name", containerName)
+		_, err = c.StartContainer(p, containerCfg, hostCfg, networkCfg, containerName, isDevcontainer)
+	}
 	return err
 }
 
