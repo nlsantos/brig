@@ -7,7 +7,7 @@ require (
 	github.com/MakeNowJust/heredoc/v2 v2.0.1
 	github.com/charlievieth/fastwalk v1.0.14
 	github.com/codeclysm/extract/v4 v4.0.2
-	github.com/compose-spec/compose-go v1.20.2
+	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/docker/docker v28.5.2+incompatible
